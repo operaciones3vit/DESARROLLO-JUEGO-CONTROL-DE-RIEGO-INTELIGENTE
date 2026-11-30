@@ -24,6 +24,7 @@ El programa está desarrollado utilizando tecnologías web nativas, sin requerir
 | JavaScript | Lógica de simulación, control de variables y eventos. |
 | Canvas 2D | Representación gráfica del árbol, suelo, humedad, lluvia y curva de comportamiento. |
 | GitHub Pages | Publicación y acceso web al simulador. |
+
 La aplicación se ejecuta directamente desde un navegador compatible con HTML5 y JavaScript.
 
 ## 3. Parámetros principales de simulación
@@ -34,6 +35,7 @@ Los límites de clasificación configurados son:
 | Déficit hídrico | Menor de 30 % |
 | Humedad ideal | 30 % – 50 % |
 | Exceso hídrico | Mayor de 50 % |
+
 El valor inicial de humedad es del 40 %.
 Estos límites son parámetros configurables del simulador y no representan umbrales agronómicos universales.
 
