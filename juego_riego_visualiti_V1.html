@@ -1,0 +1,590 @@
+<!--
+================================================================
+PROGRAMA: SIMULADOR INTERACTIVO DE RIEGO AGRÍCOLA
+DESARROLLADOR: VISUALITI SAS
+FECHA: 27 DE NOVIEMBRE DE 2026
+VERSIÓN: 1.0
+================================================================
+
+DESCRIPCIÓN TÉCNICA:
+
+Programa de simulación interactiva que representa la dinámica
+de la humedad del suelo en un cultivo, mediante un modelo
+visual que permite evaluar los efectos del déficit hídrico,
+las condiciones óptimas de humedad y el exceso de agua.
+
+CLASIFICACIÓN DE HUMEDAD DEL SUELO:
+
+- DÉFICIT HÍDRICO: valores inferiores al 40 %.
+- ZONA IDEAL: valores entre el 40 % y el 70 %.
+- EXCESO HÍDRICO: valores superiores al 70 %.
+
+EVENTO DE PRECIPITACIÓN:
+
+Durante cada partida se genera un evento aleatorio de lluvia,
+que ocurre entre los segundos 8 y 20 de simulación.
+Este evento representa una precipitación que incrementa
+instantáneamente la humedad del suelo en 10 puntos
+porcentuales y se visualiza mediante una animación de lluvia.
+
+CONTROL DE RIEGO:
+
+El usuario controla el suministro de agua mediante la barra
+espaciadora o el clic del mouse. La humedad del suelo cambia
+de acuerdo con la dinámica del simulador y la intervención
+del jugador, quien debe mantenerla dentro del rango ideal.
+
+ESCALA TEMPORAL:
+
+La simulación utiliza una escala de tiempo acelerada en la
+que cada segundo de juego representa un día de comportamiento
+del cultivo. Por lo tanto, cada pulso de actualización del
+programa modifica el estado del sistema y el tiempo transcurrido
+se contabiliza en segundos, equivalentes a días simulados.
+
+DURACIÓN DE LA SIMULACIÓN:
+
+Cada partida tiene una duración máxima de 60 segundos,
+equivalentes a 60 días de simulación. Al finalizar este periodo,
+el programa presenta el resultado del ciclo y el periodo
+de cosecha.
+
+EVALUACIÓN DEL SISTEMA:
+
+El jugador dispone de tres vidas. Las condiciones de déficit
+o exceso hídrico generan penalizaciones y afectan la continuidad
+de la partida. El programa también representa visualmente
+la respuesta de la planta ante las variaciones de humedad.
+
+OBJETIVO:
+
+Demostrar de forma didáctica e interactiva la importancia
+del control del riego y del mantenimiento de niveles adecuados
+de humedad en el suelo para favorecer el desarrollo del cultivo.
+
+================================================================
+DESARROLLADO POR VISUALITI SAS
+================================================================
+-->
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VISUALITI | Reto de Riego Inteligente</title>
+<style>
+:root{--green:#28b463;--dark:#10251d;--cream:#f5f8f2;--blue:#2697e8;--red:#e74c3c}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;font-family:Arial,Helvetica,sans-serif;background:#10251d;color:#fff;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+#app{width:min(100vw,1600px);height:min(100vh,900px);min-height:440px;display:flex;flex-direction:column;background:linear-gradient(145deg,#153a2a,#0d211a);padding:clamp(10px,2vw,24px);gap:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:900;letter-spacing:2px;font-size:clamp(18px,2.2vw,30px)}
+.brand span{color:#65dc8b}
+.subtitle{font-size:clamp(10px,1.2vw,14px);color:#c3d9ca;letter-spacing:1px;margin-top:4px}
+.pill{background:#ffffff14;border:1px solid #ffffff30;border-radius:30px;padding:9px 15px;font-size:clamp(11px,1.2vw,15px);white-space:nowrap}
+main{flex:1;min-height:0;position:relative;border-radius:22px;overflow:hidden;background:#dff3dc;box-shadow:0 18px 50px #0005}
+canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;color:#173225}
+.hud-card{background:#ffffffdf;border:1px solid #fff;border-radius:14px;padding:9px 13px;box-shadow:0 3px 12px #244b2d20;font-weight:800;font-size:clamp(12px,1.4vw,17px)}
+#message{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,520px);text-align:center;background:#10251ded;border:1px solid #ffffff50;border-radius:22px;padding:clamp(18px,3vw,32px);box-shadow:0 18px 60px #0005}
+#message h1{margin:0 0 10px;font-size:clamp(24px,4vw,42px)}
+#message p{color:#d4e7d9;line-height:1.5;margin:8px 0 18px;font-size:clamp(13px,1.5vw,17px)}
+button{border:0;border-radius:14px;background:#35c46a;color:#092417;font-weight:900;font-size:17px;padding:14px 25px;cursor:pointer;box-shadow:0 5px 0 #168343;transition:transform .1s}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #168343}
+#alert{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:30px;background:#10251de8;color:white;font-weight:800;font-size:clamp(12px,1.4vw,16px);opacity:0;transition:opacity .2s;white-space:nowrap;z-index:4}
+footer{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#d1e3d6;font-size:clamp(10px,1.2vw,14px)}
+.key{display:inline-block;border:1px solid #ffffff70;border-radius:6px;padding:3px 8px;background:#ffffff18;font-weight:bold}
+@media(max-width:650px){header{align-items:flex-start}.pill{display:none}.hud{top:8px;left:8px;right:8px}.hud-card{padding:7px 9px}footer{flex-direction:column;text-align:center}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div><div class="brand">VISUALITI<span> SAS</span></div><div class="subtitle">AGROTECNOLOGIA PARA EL DESARROLLO Y LA VIDA</div></div>
+  <div class="pill">🌱 RETO DE RIEGO INTELIGENTE</div>
+</header>
+<main>
+  <canvas id="game" aria-label="Juego de control de humedad del cultivo"></canvas>
+  <div class="hud">
+    <div class="hud-card">❤️ Vidas: <span id="lives">3</span></div>
+    <div class="hud-card">💧 Humedad: <span id="moisture">60</span>%</div>
+    <div class="hud-card">⭐ Puntos: <span id="score">0</span></div>
+    <div class="hud-card">📅 Día: <span id="day">0</span>/60</div>
+  </div>
+  <section id="message">
+    <h1>🌱 ¡Cuida tu cultivo!</h1>
+    <p>Mantén la humedad dentro de la zona verde. Presiona el boton para regar y suéltalo para detener el riego.</p>
+    <p><b>Azul:</b> Exceso Hídrico</p>
+	<p><b>Verde:</b> Humedad ideal</p>
+	<p><b>Rojo:</b> Déficit hídrico</p>
+    <button id="start">INICIAR PARTIDA</button>
+  </section>
+  <div id="alert">¡Mantén la humedad en la zona ideal!</div>
+</main>
+<footer>
+  <div>Control: presiona <span class="key">EL BOTÓN</span> para regar.</div>
+  <div>Una partida termina al perder las 3 vidas.</div>
+</footer>
+</div>
+<script>
+(() => {
+ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+ const livesEl=document.getElementById('lives'),moistureEl=document.getElementById('moisture'),scoreEl=document.getElementById('score'),dayEl=document.getElementById('day');
+ const message=document.getElementById('message'),alertEl=document.getElementById('alert'),startBtn=document.getElementById('start');
+ let W=1000,H=600,dpr=1,running=false,watering=false,moisture=60,lives=3,score=0,greenTime=0,last=0,alertTimer=0,warning='',warningUntil=0;
+ let elapsed=0,rainAt=0,rainDone=false,history=[],historyClock=0;
+ let riskZone='',riskTime=0,riskPenaltyCount=0;
+ 
+ let hadDeficit=false;
+ let hadExcess=false;
+ 
+ const idealLow=30,idealHigh=50;
+ function resize(){
+   const r=canvas.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2);W=r.width;H=r.height;
+   canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+   draw();
+ }
+ window.addEventListener('resize',resize);
+ function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
+ 
+ 
+function drawPlant(){
+    const ground=H*.79;
+    const cx=W*.51;
+
+    // Evaluación del estado hídrico
+    const deficit=moisture<idealLow;
+    const excess=moisture>idealHigh;
+    const healthy=!deficit&&!excess;
+
+    const stress=deficit
+        ? (idealLow-moisture)/idealLow
+        : excess
+        ? (moisture-idealHigh)/(100-idealHigh)
+        : 0;
+
+    // Dimensiones de un árbol de limón pequeño
+    const treeHeight=H*.32;
+    const trunkWidth=Math.max(7,W*.009);
+    const lean=deficit?Math.min(8,stress*10):0;
+
+    ctx.save();
+    ctx.translate(cx,ground);
+    ctx.rotate(lean*.015);
+
+    // Tronco principal
+    ctx.strokeStyle='#79502e';
+    ctx.lineWidth=trunkWidth;
+    ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.lineTo(0,-treeHeight*.72);
+    ctx.stroke();
+
+    // Ramas
+    ctx.lineWidth=trunkWidth*.55;
+    ctx.beginPath();
+    ctx.moveTo(0,-treeHeight*.42);
+    ctx.lineTo(-treeHeight*.27,-treeHeight*.70);
+    ctx.moveTo(0,-treeHeight*.48);
+    ctx.lineTo(treeHeight*.27,-treeHeight*.72);
+    ctx.stroke();
+
+    // Colores de la copa según la humedad
+    const leafColor=healthy?'#258b3e':
+        deficit?'#a9a044':'#718c45';
+
+    const darkLeaf=healthy?'#176b32':
+        deficit?'#887d37':'#536d37';
+
+    // Copa redondeada formada por varias agrupaciones
+    const crownY=-treeHeight*.78;
+    const crownSize=treeHeight*.27;
+
+    const clusters=[
+        [-.19,-.02,1],
+        [.19,-.02,1],
+        [0,-.19,1.15],
+        [-.12,.13,.9],
+        [.13,.13,.9],
+        [0,.02,1.2]
+    ];
+
+    clusters.forEach((p,i)=>{
+        ctx.fillStyle=i%2===0?leafColor:darkLeaf;
+        ctx.beginPath();
+        ctx.arc(
+            p[0]*treeHeight,
+            crownY+p[1]*treeHeight,
+            crownSize*p[2],
+            0,Math.PI*2
+        );
+        ctx.fill();
+    });
+
+    // Limones visibles en el árbol
+    const lemons=[
+        [-.20,-.02],
+        [.19,-.04],
+        [.02,-.23],
+        [-.10,.12],
+        [.15,.13]
+    ];
+
+    if(healthy||excess){
+        lemons.forEach((p,i)=>{
+            ctx.fillStyle='#f5d52f';
+            ctx.beginPath();
+            ctx.ellipse(
+                p[0]*treeHeight,
+                crownY+p[1]*treeHeight,
+                treeHeight*.035,
+                treeHeight*.045,
+                .2,0,Math.PI*2
+            );
+            ctx.fill();
+        });
+    }
+
+    ctx.restore();
+}
+
+ 
+ function draw(){
+   ctx.clearRect(0,0,W,H);
+   // cielo y franjas de humedad, la altura representa el nivel actual
+   const top=H*.13,bottom=H*.80,range=bottom-top;
+   // Franjas según los nuevos rangos de humedad
+   ctx.fillStyle='#cdeeff';
+   ctx.fillRect(0,top,W,range*.50);
+
+   ctx.fillStyle='#c9f0ce';
+   ctx.fillRect(0,top+range*.50,W,range*.20);
+
+   ctx.fillStyle='#ffd1ca';
+   ctx.fillRect(0,top+range*.70,W,range*.30);
+   ctx.fillStyle='#ffffff55';for(let x=0;x<W;x+=48){ctx.fillRect(x,top,1,range);}
+   
+   ctx.strokeStyle='#ffffff';
+   ctx.lineWidth=3;
+   ctx.setLineDash([9,8]);
+   
+   ctx.beginPath();
+   ctx.moveTo(0,top+range*.50)
+   ;ctx.lineTo(W,top+range*.50)
+   
+   ;ctx.moveTo(0,top+range*.70)
+   ;ctx.lineTo(W,top+range*.70)
+   
+   ;ctx.stroke();
+   ctx.setLineDash([]);
+   
+   // Etiquetas de las zonas de humedad
+	ctx.font=`bold ${Math.max(10,W*.016)}px Arial`;
+
+	ctx.fillStyle='#17618e';
+	ctx.fillText('EXCESO HÍDRICO',W*.035,top+range*.25);
+
+	ctx.fillStyle='#207a3b';
+	ctx.fillText('ZONA IDEAL',W*.035,top+range*.64);
+
+	ctx.fillStyle='#a93226';
+	ctx.fillText('DÉFICIT HÍDRICO',W*.035,top+range*.85);
+   
+   ctx.fillStyle='#244b35';
+   ctx.font=`bold ${Math.max(9,W*.011)}px Arial`;
+   ctx.fillText('CURVA DE HUMEDAD EN TIEMPO REAL',W*.40,top+18);
+   
+   ctx.font=`${Math.max(8,W*.009)}px Arial`;ctx.fillText('DÍA 0',W*.07,bottom-8);ctx.fillText('DÍA 60',W*.83,bottom-8);
+   // suelo
+   ctx.fillStyle='#8b6544';ctx.fillRect(0,bottom,W,H-bottom);
+   ctx.fillStyle='#6c4b32';ctx.fillRect(0,bottom+H*.045,W,H*.02);
+   for(let i=0;i<30;i++){let x=(i*83)%W,y=bottom+12+(i*29)%(Math.max(20,H-bottom-18));ctx.fillStyle='#b58a61';ctx.beginPath();ctx.arc(x,y,2+(i%3),0,Math.PI*2);ctx.fill();}
+   // medidor lateral
+   const barX=W*.91,barY=top,barH=range,barW=Math.max(15,W*.025);
+   rounded(barX-5,barY-5,barW+10,barH+10,10,'#173b2a');
+   rounded(barX,barY,barW,barH,6,'#ffffff55');
+   const markerY=barY+barH*(1-moisture/100);
+   ctx.fillStyle='#f5c542';ctx.beginPath();ctx.moveTo(barX-12,markerY);ctx.lineTo(barX-3,markerY-9);ctx.lineTo(barX-3,markerY+9);ctx.closePath();ctx.fill();
+   rounded(barX-2,markerY-10,barW+4,20,6,'#f5c542');
+   
+   // Dibujar primero la gráfica
+	drawMoistureTrace(top,range);
+
+	// Dibujar la lluvia
+	drawRain();
+
+	// Dibujar el árbol por encima de la gráfica
+	drawPlant();
+   
+   // gotas durante riego
+   // Gotas de riego dirigidas hacia la base del cultivo
+if(watering&&running){
+    ctx.fillStyle='#2697e8';
+
+    for(let i=0;i<9;i++){
+        let x=W*.45+(i*17)%(W*.15);
+        let y=H*.70+(i*17)%(H*.10);
+
+        ctx.beginPath();
+        ctx.ellipse(x,y,3,7,0,0,Math.PI*2);
+        ctx.fill();
+    }
+}
+   if(!running&&lives===0){ctx.fillStyle='#10251d99';
+   ctx.fillRect(0,0,W,H);}
+ }
+ function updateHud(){livesEl.textContent=lives;moistureEl.textContent=Math.round(moisture);scoreEl.textContent=score;dayEl.textContent=Math.min(60,Math.floor(elapsed));}
+ function drawMoistureTrace(top,range){
+   // La curva comparte las mismas coordenadas verticales que las franjas del juego.
+   // Así la humedad queda graficada sobre el propio escenario, no en un recuadro.
+   if(history.length<2)return;
+   const x0=W*.13,x1=W*.88;
+   ctx.save();
+   ctx.beginPath();
+   history.forEach((v,i)=>{
+     const x=x0+(Math.min(1,(i*.2)/60))*(x1-x0);
+     const y=top+range*(1-v/100);
+     if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   });
+// Trazo negro de la gráfica de humedad
+	ctx.strokeStyle='#000000';
+	ctx.lineWidth=5;
+	ctx.globalAlpha=.25;
+	ctx.stroke();
+
+	ctx.strokeStyle='#000000';
+	ctx.lineWidth=2.5;
+	ctx.globalAlpha=1;
+	ctx.stroke();
+   
+   const lastValue=history[history.length-1];
+   const px=x0+(Math.min(1,((history.length-1)*.2)/60))*(x1-x0),py=top+range*(1-lastValue/100);
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px,py,7,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#e3a900';ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fill();
+   ctx.restore();
+ }
+ function drawRain(){
+   if(!rainDone||elapsed-rainAt>5)return;
+   const progress=Math.min(1,(elapsed-rainAt)/5);
+   ctx.save();
+   ctx.strokeStyle='rgba(30,125,210,.72)';ctx.lineWidth=Math.max(1.5,W*.0018);ctx.lineCap='round';
+   const count=Math.round(Math.min(150,W*.17));
+   for(let i=0;i<count;i++){
+     const x=(i*97+((elapsed-rainAt)*W*.48))%(W+40)-20;
+     const y=((i*53+(elapsed-rainAt)*H*1.8)%(H*.82));
+     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-7,y+17);ctx.stroke();
+   }
+   // velo breve de lluvia sobre toda la escena
+   ctx.fillStyle=`rgba(80,160,220,${.07*(1-progress)})`;ctx.fillRect(0,0,W,H*.82);
+   ctx.restore();
+ }
+ 
+ function showAlert(text,color){
+    alertEl.textContent=text;
+    alertEl.style.background=color;
+    alertEl.style.opacity=1;
+    alertTimer=3;
+}
+ 
+ function start(){
+   hadDeficit=false;
+   hadExcess=false;
+   moisture=40;lives=3;score=0;greenTime=0;elapsed=0;warning='';rainDone=false;
+   riskZone='';riskTime=0;riskPenaltyCount=0;
+   rainAt=8+Math.floor(Math.random()*13);history=[moisture];historyClock=0;
+   running=true;watering=false;last=performance.now();message.style.display='none';alertEl.style.opacity=0;updateHud();draw();requestAnimationFrame(loop);
+ }
+ 
+ 
+function end(harvest=false){
+    running=false;
+    watering=false;
+	
+	// Ocultar advertencias al finalizar la partida
+	alertTimer=0;
+	alertEl.style.opacity=0;
+
+    const days=Math.min(60,Math.floor(elapsed));
+
+    let recommendations='';
+
+    // Recomendaciones según el comportamiento del cultivo
+    if(!harvest){
+
+        if(hadDeficit && hadExcess){
+            recommendations=`
+                <h3>⚠️ Recomendaciones para el cultivo</h3>
+                <p>1. Ajusta la frecuencia y duración del riego según la humedad del suelo.</p>
+                <p>2. Evita los periodos prolongados de sequía y saturación.</p>
+                <p>3. Implementa un sistema de monitoreo para controlar los cambios de humedad.</p>
+            `;
+        }
+        else if(hadDeficit){
+            recommendations=`
+                <h3>💧 Consejos para evitar el déficit hídrico</h3>
+                <p>1. Aumenta la frecuencia de riego para cubrir las necesidades de agua del cultivo.</p>
+                <p>2. Verifica que el sistema de riego distribuya el agua uniformemente.</p>
+                <p>3. Utiliza cobertura vegetal o mulch para reducir la evaporación del suelo.</p>
+            `;
+        }
+        else if(hadExcess){
+            recommendations=`
+                <h3>🌧 Consejos para evitar el exceso hídrico</h3>
+                <p>1. Reduce la frecuencia o duración de los riegos.</p>
+                <p>2. Mejora el drenaje para evitar acumulaciones de agua.</p>
+                <p>3. Monitorea la humedad antes de realizar un nuevo riego.</p>
+            `;
+        }
+
+    }else{
+
+        if(hadDeficit && hadExcess){
+            recommendations=`
+                <h3>⚠️ Advertencia para el próximo ciclo</h3>
+                <p>El cultivo llegó a cosecha, pero presentó déficit y exceso de humedad.</p>
+                <p>1. Ajusta los tiempos de riego.</p>
+                <p>2. Evita cambios bruscos en la humedad del suelo.</p>
+                <p>3. Mantén un monitoreo constante de las condiciones hídricas.</p>
+            `;
+        }
+        else if(hadDeficit){
+            recommendations=`
+                <h3>⚠️ Advertencia: se presentó déficit hídrico</h3>
+                <p>El cultivo llegó a cosecha, pero experimentó periodos de falta de agua.</p>
+                <p>1. Mejora la programación del riego.</p>
+                <p>2. Evita que la humedad descienda por debajo del nivel ideal.</p>
+                <p>3. Monitorea las necesidades hídricas del cultivo.</p>
+            `;
+        }
+        else if(hadExcess){
+            recommendations=`
+                <h3>⚠️ Advertencia: se presentó exceso hídrico</h3>
+                <p>El cultivo llegó a cosecha, pero experimentó periodos de exceso de agua.</p>
+                <p>1. Reduce los tiempos de aplicación de agua.</p>
+                <p>2. Verifica el drenaje del terreno.</p>
+                <p>3. Evita regar cuando la humedad ya sea suficiente.</p>
+            `;
+        }
+        else{
+            recommendations=`
+                <h3>🌳 ¡Excelente manejo del cultivo!</h3>
+                <p>El árbol llegó a cosecha sin presentar condiciones de déficit ni exceso hídrico.</p>
+                <p>¡Continúa manteniendo un control adecuado de la humedad!</p>
+            `;
+        }
+    }
+
+    message.innerHTML=harvest
+        ? `<h1>🌾 ¡Llegaste a cosecha!</h1>
+           <p>Completaste los <b>60 días</b> de simulación.</p>
+           <p>Obtuviste <b>${score} puntos</b>.</p>
+           ${recommendations}
+           <button id="again">JUGAR OTRA VEZ</button>`
+        : `<h1>🌱 ¡Partida terminada!</h1>
+           <p>El cultivo se mantuvo durante <b>${days} días</b>.</p>
+           <p>Obtuviste <b>${score} puntos</b>.</p>
+           ${recommendations}
+           <button id="again">JUGAR OTRA VEZ</button>`;
+
+    message.style.display='block';
+    document.getElementById('again').addEventListener('click',start);
+    draw();
+}
+
+ 
+ function loop(now){if(!running)return;let dt=Math.min((now-last)/1000,.05);last=now;
+   elapsed+=dt;
+   
+   // Dinámica normal de humedad
+	moisture+=watering?19*dt:-5.2*dt;
+
+	// Variación ambiental cada medio segundo
+	const climatePhase=Math.floor(elapsed/0.5);
+
+	if(climatePhase!==Math.floor((elapsed-dt)/0.5)){
+		if(climatePhase%2===1){
+			// Primera mitad: evaporación por efecto del sol
+			moisture-=3;
+		}else{
+			// Segunda mitad: recuperación de humedad nocturna
+			moisture+=3;
+		}
+	}
+
+	// Limitar humedad entre 0 y 100 %
+	moisture=Math.max(0,Math.min(100,moisture));
+   
+   // Un evento de lluvia aleatorio por partida: aumenta la humedad 10 puntos porcentuales.
+   if(!rainDone&&elapsed>=rainAt){moisture=Math.min(100,moisture+10);rainDone=true;warning='';showAlert('🌧 ¡LLEGÓ LA LLUVIA! La humedad aumentó 10%.','#247db6');}
+   if(moisture>=idealLow&&moisture<=idealHigh){greenTime+=dt;score=Math.floor(greenTime);}
+   
+   // Control de permanencia en zonas de riesgo
+	let currentRisk='';
+
+	if(moisture>idealHigh){
+		currentRisk='high';
+		hadExcess=true;
+	}else if(moisture<idealLow){
+		currentRisk='low';
+		hadDeficit=true;
+}
+
+	if(currentRisk===''){
+		riskZone='';
+		riskTime=0;
+		riskPenaltyCount=0;
+		warning='';
+	}else{
+		if(currentRisk!==riskZone){
+			riskZone=currentRisk;
+			riskTime=0;
+			riskPenaltyCount=0;
+
+			lives--;
+
+			if(currentRisk==='high'){
+				warning='high';
+				showAlert('⚠ EXCESO HÍDRICO: ¡reduce el riego!','#247db6');
+			}else{
+				warning='low';
+				showAlert('⚠ DÉFICIT HÍDRICO: ¡el cultivo necesita agua!','#b93b30');
+			}
+		}else{
+			riskTime+=dt;
+
+			if(riskTime>=6*(riskPenaltyCount+1)){
+				riskPenaltyCount++;
+				lives--;
+
+				if(currentRisk==='high'){
+					showAlert('⚠ EXCESO PROLONGADO: pierdes una vida','#247db6');
+				}else{
+					showAlert('⚠ DÉFICIT PROLONGADO: pierdes una vida','#b93b30');
+				}
+			}
+		}
+	}
+   
+   historyClock+=dt;
+   if(historyClock>=.2){history.push(moisture);if(history.length>300)history.shift();historyClock=0;}
+   if(alertTimer>0){alertTimer-=dt;if(alertTimer<=0)alertEl.style.opacity=0;}
+   updateHud();draw();
+   if(elapsed>=60){elapsed=60;updateHud();end(true);return;}
+   if(lives<=0){end(false);return;}
+   requestAnimationFrame(loop);
+ }
+ function setWater(v){watering=v;if(running)draw();}
+ startBtn.addEventListener('click',start);
+ window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)setWater(true);}});
+ window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();setWater(false);}});
+ canvas.addEventListener('pointerdown',e=>{if(running){canvas.setPointerCapture(e.pointerId);setWater(true);}});
+ window.addEventListener('pointerup',()=>setWater(false));
+ window.addEventListener('blur',()=>setWater(false));
+ resize();
+})();
+</script>
+</body>
+</html>
