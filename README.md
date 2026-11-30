@@ -1,4 +1,4 @@
-# 🌳 VISUALITI SAS – Simulador Interactivo de Control de Riego Inteligente
+# VISUALITI SAS – Simulador Interactivo de Control de Riego Inteligente
 
 Desarrollador: VISUALITI SAS  
 Proyecto: Simulador de gestión de humedad del suelo en cultivos agrícolas  
