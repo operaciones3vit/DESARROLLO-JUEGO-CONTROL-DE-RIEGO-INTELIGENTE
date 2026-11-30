@@ -1,59 +1,123 @@
-# VISUALITI SAS – Simulador Interactivo de Control de Riego Inteligente
+# SIMULADOR INTERACTIVO DE CONTROL DE RIEGO AGRÍCOLA
 
-Desarrollador: VISUALITI SAS  
-Proyecto: Simulador de gestión de humedad del suelo en cultivos agrícolas  
-Versión: 1.0  
-Tecnología: HTML5, CSS3 y JavaScript  
-Tipo de aplicación: Aplicación web interactiva basada en Canvas 2D.
-
----
+**Desarrollado por:** VISUALITI SAS  
+**Proyecto:** Desarrollo de juego de control de riego inteligente  
+**Tecnología:** HTML5, CSS3 y JavaScript  
+**Versión:** 1.0
 
 ## 1. Descripción general
-- El proyecto consiste en un simulador interactivo orientado a la representación didáctica de la dinámica de humedad del suelo en un cultivo.
-- El sistema permite visualizar y controlar las variaciones de humedad mediante una interfaz gráfica que representa tres condiciones hídricas: déficit, humedad ideal y exceso.
-- El usuario interviene directamente sobre el suministro de agua y debe mantener la humedad dentro de los límites establecidos durante un ciclo de simulación de 60 días.
-- El programa incorpora una representación gráfica del comportamiento hídrico, eventos de precipitación, variaciones ambientales, penalizaciones por permanencia en
-  condiciones críticas y evaluación final del manejo del riego.
+Aplicación web interactiva diseñada para simular y representar visualmente la dinámica de humedad del suelo en un cultivo de limón (*Citrus limon*), mediante un entorno de gamificación que permite evaluar las decisiones de suministro de agua.
 
-## 2. Arquitectura tecnológica
-El programa está desarrollado utilizando tecnologías web nativas, sin requerir frameworks ni dependencias externas.
+El simulador representa tres condiciones hídricas: déficit, humedad ideal y exceso. El usuario debe controlar el riego para mantener la humedad dentro de los límites establecidos durante un ciclo simulado de 60 días.
+
+El sistema incorpora variaciones temporales de humedad, eventos de precipitación, penalizaciones por permanencia en condiciones hídricas inadecuadas, representación gráfica en tiempo real y evaluación final del manejo del agua.
+
+## 2. Arquitectura del software
+El proyecto está desarrollado en un único archivo HTML, que integra tres componentes principales:
+
 | Tecnología | Función |
 |---|---|
 | HTML5 | Estructura de la interfaz y elementos del juego. |
-| CSS3 | Diseño visual, distribución y estilos de los componentes. |
-| JavaScript | Lógica de simulación, control de variables y eventos. |
-| Canvas 2D | Representación gráfica del árbol, suelo, humedad, lluvia y curva de comportamiento. |
-| GitHub Pages | Publicación y acceso web al simulador. |
+| CSS3 | Diseño visual, distribución, colores y adaptación de pantalla. |
+| JavaScript | Lógica de simulación, cálculos, eventos y controles. |
+| Canvas API | Representación gráfica del cultivo, humedad, franjas y eventos ambientales. |
 
-La aplicación se ejecuta directamente desde un navegador compatible con HTML5 y JavaScript.
+No requiere instalación de dependencias externas ni conexión a una base de datos. Se ejecuta directamente desde un navegador web compatible con HTML5 y JavaScript.
 
-## 3. Parámetros principales de simulación
-La variable principal del sistema es la humedad del suelo, expresada en porcentaje (%).
-Los límites de clasificación configurados son:
-| Condición | Intervalo |
+## 3. Modelo de humedad del suelo
+
+La variable principal del simulador es la humedad del suelo, representada mediante un valor porcentual entre 0 % y 100 %.
+
+El sistema utiliza los siguientes rangos de operación:
+
+| Condición hídrica | Rango |
 |---|---:|
 | Déficit hídrico | Menor de 30 % |
 | Humedad ideal | 30 % – 50 % |
 | Exceso hídrico | Mayor de 50 % |
 
-El valor inicial de humedad es del 40 %.
-Estos límites son parámetros configurables del simulador y no representan umbrales agronómicos universales.
+Estos límites se encuentran definidos mediante las variables:
 
-## 4. Modelo de dinámica de humedad
-La humedad se actualiza continuamente mediante un proceso de integración temporal basado en el intervalo de actualización del juego.
-La dinámica normal implementada considera dos condiciones:
-- Riego activo: incremento de 19 puntos porcentuales por segundo.
-- Riego inactivo: disminución de 5,2 puntos porcentuales por segundo.
-La variación se limita al intervalo de 0 % a 100 %.
+```javascript
+const idealLow = 30;
+const idealHigh = 50;
+```
 
-### 4.1. Variación ambiental
-Se incorpora una perturbación ambiental periódica que modifica la humedad cada medio segundo:
-- Primera mitad del ciclo (0,5 segundos): disminución de 3 puntos porcentuales, simulando evaporación.
-- Segunda mitad del ciclo (0,5 segundos): incremento de 3 puntos porcentuales, simulando recuperación de humedad.
-Este comportamiento se repite durante toda la partida y actúa adicionalmente a la dinámica normal de riego.
+La humedad inicial de cada partida es del 40 %.
 
-### 4.2. Evento de precipitación
-El simulador genera un evento aleatorio de lluvia durante cada partida.
+### 3.1. Dinámica de humedad
+La variación de humedad depende de la intervención del usuario y de las condiciones ambientales simuladas.
+
+La dinámica normal está representada mediante:
+
+```javascript
+moisture += watering ? 19 * dt : -5.2 * dt;
+```
+
+Donde:
+
+- `moisture`: humedad actual del suelo.
+- `watering`: estado del control de riego.
+- `dt`: intervalo de tiempo transcurrido entre actualizaciones.
+- `19`: tasa de incremento de humedad durante el riego.
+- `-5.2`: tasa de disminución de humedad cuando no se está regando.
+
+Los valores representan tasas de variación en puntos porcentuales por segundo simulado, según el tiempo de ejecución del programa.
+
+La humedad se limita al intervalo de 0 % a 100 %.
+
+### 3.2. Variación ambiental
+El simulador incorpora una variación adicional cada 0,5 segundos:
+
+- Primera mitad del segundo: disminución de 3 puntos porcentuales, representando evaporación.
+- Segunda mitad del segundo: incremento de 3 puntos porcentuales, representando recuperación de humedad.
+
+Este comportamiento se mantiene durante toda la partida y es independiente del control de riego.
+
+### 3.3. Evento de precipitación
+
+Durante cada partida se genera un único evento de lluvia en un instante aleatorio entre los segundos 8 y 20.
+
 Características:
-- Momento de ocurrencia: entre los segundos 8 y 20.
-- Incremento de humedad: 10 puntos porcentuales.
+- Incremento instantáneo de 10 puntos porcentuales de humedad.
+- Límite máximo de humedad: 100 %.
+- Representación visual mediante gotas de lluvia animadas.
+- El evento no se repite durante la misma partida.
+
+## 4. Escala temporal de simulación
+El juego utiliza una escala temporal acelerada:
+
+**1 segundo de juego = 1 día simulado.**
+
+La duración máxima de una partida es de 60 segundos, equivalentes a 60 días de simulación.
+
+El tiempo se controla mediante `requestAnimationFrame()` y el cálculo del intervalo transcurrido entre actualizaciones mediante `performance.now()`.
+
+La variable `elapsed` almacena el tiempo acumulado de la partida.
+
+## 5. Sistema de control de riego
+
+El usuario puede controlar el suministro de agua mediante:
+
+- Barra espaciadora.
+- Flecha hacia arriba.
+- Clic o pulsación sobre el escenario.
+- Pulsador físico compatible con entrada de teclado, mediante un encoder USB o un dispositivo configurado para emular teclas.
+
+El estado de riego se gestiona mediante la variable booleana `watering`.
+
+Cuando el control permanece activado, la humedad aumenta según la tasa definida en el modelo.
+
+## 6. Sistema de penalización y vidas
+El jugador comienza con tres vidas.
+
+El sistema identifica dos condiciones de riesgo:
+- Exceso hídrico: humedad superior al 50 %.
+- Déficit hídrico: humedad inferior al 30 %.
+
+La lógica de penalización funciona de la siguiente manera:
+
+1. Al ingresar en una zona de riesgo se descuenta una vida.
+2. Por cada seis segundos adicionales de permanencia en esa misma zona se descuenta otra vida.
+3. Al regresar a la zona ideal se reinicia el contador de permanencia.
+4. Si se cambia directamente de una zona de riesgo a la otra,
